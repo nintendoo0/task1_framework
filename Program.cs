@@ -13,9 +13,29 @@ builder.Services.Configure<JsonOptions>(options =>
     options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
 });
 
+// Swagger для документации API
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+    {
+        Title = "Item Catalog API",
+        Version = "v1",
+        Description = "REST API для управления каталогом элементов"
+    });
+});
+
 builder.Services.AddSingleton<IItemRepository, InMemoryItemRepository>();
 
 var app = builder.Build();
+
+// Включаем Swagger UI
+app.UseSwagger();
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Item Catalog API v1");
+    options.RoutePrefix = string.Empty; // Swagger UI на корневом пути
+});
 
 // Конвейер обработки запросов
 app.UseMiddleware<RequestIdMiddleware>();
@@ -26,7 +46,10 @@ app.UseMiddleware<TimingAndLogMiddleware>();
 app.MapGet("/api/items", (IItemRepository repo) =>
 {
     return Results.Ok(repo.GetAll());
-});
+})
+.WithName("GetAllItems")
+.WithTags("Items")
+.Produces<Item[]>(200);
 
 // Точка доступа для чтения по идентификатору
 app.MapGet("/api/items/{id:guid}", (Guid id, IItemRepository repo) =>
@@ -36,7 +59,11 @@ app.MapGet("/api/items/{id:guid}", (Guid id, IItemRepository repo) =>
         throw new NotFoundException("Элемент не найден");
 
     return Results.Ok(item);
-});
+})
+.WithName("GetItemById")
+.WithTags("Items")
+.Produces<Item>(200)
+.Produces<ErrorResponse>(404);
 
 // Точка доступа для создания
 app.MapPost("/api/items", (HttpContext ctx, CreateItemRequest request, IItemRepository repo) =>
@@ -54,7 +81,11 @@ app.MapPost("/api/items", (HttpContext ctx, CreateItemRequest request, IItemRepo
     ctx.Response.Headers.Location = location;
 
     return Results.Created(location, created);
-});
+})
+.WithName("CreateItem")
+.WithTags("Items")
+.Produces<Item>(201)
+.Produces<ErrorResponse>(400);
 
 app.Run();
 
