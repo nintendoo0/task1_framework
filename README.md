@@ -60,7 +60,7 @@ dotnet build
 
 ### 4. Запуск приложения
 ```bash
-dotnet run
+dotnet run --urls http://localhost:5000
 ```
 
 По умолчанию приложение запускается на:
